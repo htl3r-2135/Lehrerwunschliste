@@ -138,7 +138,7 @@ function logout() {
 </template>
 
 <style scoped>
-@import '@/assets/farben.css';
+@import '@/assets/main.css';
 
 .fristen-seite {
   min-height: 100vh;
