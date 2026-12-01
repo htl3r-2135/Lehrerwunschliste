@@ -5,7 +5,7 @@ import type { Frist } from '@/types/frist'
  * z. B. VITE_API_URL=http://localhost
  */
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost').replace(/\/$/, '')
-const FRISTEN_ENDPOINT = `${API_URL}/api/fristen`
+const FRISTEN_ENDPOINT = `${API_URL}/api/fristen/`
 
 /**
  * Solange das Backend den Endpoint noch nicht hat, werden die Fristen im
@@ -36,8 +36,9 @@ function speichereLokal(fristen: Frist[]): void {
 export async function ladeFristen(): Promise<Frist[]> {
   try {
     const res = await fetch(FRISTEN_ENDPOINT, {
-      headers: { Accept: 'application/json' },
-      credentials: 'include',
+      headers: {
+        "Accept": 'application/json'
+      }
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return (await res.json()) as Frist[]

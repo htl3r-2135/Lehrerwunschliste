@@ -60,11 +60,22 @@ async function speichern() {
   meldung.value = null
   speichert.value = true
   try {
-    const payload: Frist[] = FRIST_ROLLEN.map(({ rolle }) => ({
-      rolle,
-      datum: eingaben[rolle] || null,
-    }))
-    uebernehme(await speichereFristen(payload))
+    await fetch("http://localhost/api/fristen/create", {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        admin: eingaben.admin,
+        lehrer: eingaben.lehrer,
+        fachverantwortliche: eingaben.fachverantwortliche,
+        av_direktion: eingaben.av_direktion
+      }),
+    })
+      .then(response => response.json())
+      .then(data => console.log(data))
+      .catch(error => console.error('Error:', error));
+
     meldung.value = { typ: 'erfolg', text: 'Die Fristen wurden gespeichert.' }
   } catch {
     meldung.value = { typ: 'fehler', text: 'Speichern fehlgeschlagen. Bitte erneut versuchen.' }
@@ -105,31 +116,16 @@ function logout() {
                 Gespeichert: <strong>{{ formatiere(gespeichert[rolle]) }}</strong>
               </span>
             </div>
-            <input
-              :id="`frist-${rolle}`"
-              v-model="eingaben[rolle]"
-              type="date"
-              :disabled="speichert"
-            />
+            <input :id="`frist-${rolle}`" v-model="eingaben[rolle]" type="date" :disabled="speichert" />
           </div>
         </template>
       </form>
 
       <div class="aktionen">
-        <p
-          v-if="meldung"
-          class="meldung"
-          :class="meldung.typ"
-          :role="meldung.typ === 'fehler' ? 'alert' : 'status'"
-        >
+        <p v-if="meldung" class="meldung" :class="meldung.typ" :role="meldung.typ === 'fehler' ? 'alert' : 'status'">
           {{ meldung.text }}
         </p>
-        <button
-          id="speichern"
-          type="button"
-          :disabled="laedt || speichert || !hatAenderungen"
-          @click="speichern"
-        >
+        <button id="speichern" type="button" :disabled="laedt || speichert || !hatAenderungen" @click="speichern">
           {{ speichert ? 'Speichert …' : 'Speichern' }}
         </button>
       </div>
@@ -381,13 +377,16 @@ input[type='date']:focus {
   header {
     padding: 20px 24px;
   }
+
   main {
     padding: 40px 24px 70px;
   }
+
   .karte h3,
   .frist {
     padding: 20px 24px;
   }
+
   input[type='date'] {
     width: 165px;
   }
@@ -399,15 +398,19 @@ input[type='date']:focus {
     min-height: 74px;
     padding: 16px 18px;
   }
+
   header h2 {
     font-size: 16px;
   }
+
   main {
     padding: 32px 18px 60px;
   }
+
   .karte {
     border-radius: 11px;
   }
+
   .frist {
     flex-direction: column;
     align-items: stretch;
@@ -415,13 +418,16 @@ input[type='date']:focus {
     min-height: auto;
     padding: 20px;
   }
+
   input[type='date'] {
     width: 100%;
   }
+
   .aktionen {
     flex-direction: column-reverse;
     align-items: stretch;
   }
+
   #speichern {
     width: 100%;
   }
