@@ -1,13 +1,18 @@
+
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 export interface Teacher {
   id: number
-  abbreviation: string
-  firstName: string
-  lastName: string
-  email: string
+  kuerzel: string
+  name: string
+  wochenstunden: number | null
+  karenz_von: string | null
+  karenz_bis: string | null
+  teilzeit_hinweis: string | null
 }
+
+export type CreateTeacher = Omit<Teacher, 'id'>
 
 export const useTeacherStore = defineStore('teacher', () => {
   const teachers = ref<Teacher[]>([])
@@ -15,9 +20,10 @@ export const useTeacherStore = defineStore('teacher', () => {
   const message = ref('')
   const error = ref('')
 
-  async function createTeacher(teacher: Omit<Teacher, 'id'>) {
+  async function createTeacher(teacher: CreateTeacher) {
     loading.value = true
     error.value = ''
+    message.value = ''
 
     try {
       const res = await fetch('/api/teacher/', {
@@ -28,13 +34,14 @@ export const useTeacherStore = defineStore('teacher', () => {
         body: JSON.stringify(teacher)
       })
 
+      const data = await res.json()
+
       if (!res.ok) {
-        console.error('Status:', res.status)
-        error.value = 'Fehler beim Erstellen des Lehrers.'
+        error.value = data.message || 'Fehler beim Erstellen des Lehrers.'
+        return
       }
 
-      const data = await res.json()
-      teachers.value.push(data)
+      teachers.value.push(data.teacher)
       message.value = data.message
 
     } catch (e) {
