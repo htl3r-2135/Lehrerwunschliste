@@ -6,8 +6,10 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
+#[ORM\HasLifecycleCallbacks]
 #[ORM\Table(name: '`user`')] // "user" ist in PostgreSQL/SQL-Standard reserviert → Quoting
 class User
 {
@@ -38,7 +40,13 @@ class User
     #[ORM\OneToMany(targetEntity: OtpToken::class, mappedBy: 'user')]
     private Collection $otpTokens;
 
-    #[ORM\OneToOne(targetEntity: Lehrer::class, mappedBy: 'user')]
+    /**
+     * Pflicht-Beziehung laut ER-Modell (1:1, beide Seiten verpflichtend):
+     * Jeder User ist ein Lehrer. Die DB erzwingt nur LEHRER.user_id NOT NULL,
+     * die Gegenrichtung wird hier in der Anwendung sichergestellt.
+     */
+    #[ORM\OneToOne(targetEntity: Lehrer::class, mappedBy: 'user', cascade: ['persist'])]
+    #[Assert\NotNull(message: 'Jeder User muss einem Lehrer zugeordnet sein.')]
     private ?Lehrer $lehrer = null;
 
     /**
@@ -154,17 +162,23 @@ class User
         return $this->lehrer;
     }
 
-    public function setLehrer(?Lehrer $lehrer): static
+    public function setLehrer(Lehrer $lehrer): static
     {
-        // Die Owning Side (LEHRER.user_id) ist NOT NULL: beim Entfernen nur die Referenz lösen,
-        // der bisherige Lehrer muss einem anderen User zugeordnet oder gelöscht werden.
-        if ($lehrer !== null && $lehrer->getUser() !== $this) {
+        if ($lehrer->getUser() !== $this) {
             $lehrer->setUser($this);
         }
 
         $this->lehrer = $lehrer;
 
         return $this;
+    }
+
+    #[ORM\PrePersist]
+    public function pruefeLehrerVorhanden(): void
+    {
+        if ($this->lehrer === null) {
+            throw new \LogicException('Ein User kann nicht ohne zugehörigen Lehrer gespeichert werden.');
+        }
     }
 
     /**
