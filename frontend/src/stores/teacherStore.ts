@@ -1,12 +1,12 @@
-
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 export interface Teacher {
   id: number
+  user_id: number
   kuerzel: string
   name: string
-  wochenstunden: number | null
+  wochenstunden: number
   karenz_von: string | null
   karenz_bis: string | null
   teilzeit_hinweis: string | null
@@ -29,12 +29,23 @@ export const useTeacherStore = defineStore('teacher', () => {
       const res = await fetch('/api/teacher/', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         },
         body: JSON.stringify(teacher)
       })
 
-      const data = await res.json()
+      const responseText = await res.text()
+
+      let data
+
+      try {
+        data = responseText ? JSON.parse(responseText) : {}
+      } catch {
+        throw new Error(
+          `Backend liefert kein gültiges JSON (HTTP ${res.status}): ${responseText.slice(0, 300)}`
+        )
+      }
 
       if (!res.ok) {
         error.value = data.message || 'Fehler beim Erstellen des Lehrers.'
@@ -45,12 +56,20 @@ export const useTeacherStore = defineStore('teacher', () => {
       message.value = data.message
 
     } catch (e) {
-      console.error('Error:', e)
-      error.value = 'Fehler beim Erstellen des Lehrers.'
+      console.error('Fehler beim Erstellen:', e)
+      error.value = e instanceof Error
+        ? e.message
+        : 'Fehler beim Erstellen des Lehrers.'
     } finally {
       loading.value = false
     }
   }
 
-  return { teachers, loading, error, message, createTeacher }
+  return {
+    teachers,
+    loading,
+    error,
+    message,
+    createTeacher
+  }
 })

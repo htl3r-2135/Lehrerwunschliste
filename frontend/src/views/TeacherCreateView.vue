@@ -1,9 +1,11 @@
+
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useTeacherStore } from '@/stores/teacherStore'
 
 const teacherStore = useTeacherStore()
 
+const user_id = ref<number | null>(null)
 const kuerzel = ref('')
 const name = ref('')
 const wochenstunden = ref<number | null>(null)
@@ -12,16 +14,25 @@ const karenz_bis = ref('')
 const teilzeit_hinweis = ref('')
 
 async function submit() {
-  const teacher = {
-    kuerzel: kuerzel.value,
-    name: name.value,
+  if (
+    user_id.value === null ||
+    !kuerzel.value.trim() ||
+    !name.value.trim() ||
+    wochenstunden.value === null
+  ) {
+    teacherStore.error = 'Bitte alle Pflichtfelder ausfüllen.'
+    return
+  }
+
+  await teacherStore.createTeacher({
+    user_id: user_id.value,
+    kuerzel: kuerzel.value.trim(),
+    name: name.value.trim(),
     wochenstunden: wochenstunden.value,
     karenz_von: karenz_von.value || null,
     karenz_bis: karenz_bis.value || null,
     teilzeit_hinweis: teilzeit_hinweis.value || null
-  }
-
-  await teacherStore.createTeacher(teacher)
+  })
 }
 </script>
 
@@ -43,6 +54,18 @@ async function submit() {
       <h2>Lehrerdaten</h2>
 
       <div class="form-grid">
+
+        <label class="field">
+          <span>Benutzer-ID</span>
+          <input
+            v-model.number="user_id"
+            type="number"
+            min="1"
+            required
+            placeholder="ID des bestehenden Benutzers"
+          />
+        </label>
+
         <label class="field">
           <span>Lehrerkürzel</span>
           <input v-model="kuerzel" required />
@@ -55,12 +78,7 @@ async function submit() {
 
         <label class="field">
           <span>Wochenstunden</span>
-          <input
-            v-model.number="wochenstunden"
-            type="number"
-            min="0"
-            step="0.5"
-          />
+          <input v-model.number="wochenstunden" type="number" min="0" step="0.5" required />
         </label>
 
         <label class="field">
@@ -77,6 +95,7 @@ async function submit() {
           <span>Teilzeit-Hinweis</span>
           <input v-model="teilzeit_hinweis" />
         </label>
+
       </div>
 
       <p v-if="teacherStore.error" class="error">

@@ -2,8 +2,9 @@
 
 namespace App\Controller;
 
-use App\Entity\Teacher;
-use App\Repository\TeacherRepository;
+use App\Entity\Lehrer;
+use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,10 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 class TeacherController extends AbstractController
 {
     #[Route('/', methods: ['POST'])]
-    public function createTeacher(
-        Request $request,
-        TeacherRepository $teacherRepository
-    ): JsonResponse
+    public function createTeacher(Request $request,EntityManagerInterface $entityManager): JsonResponse 
     {
         $data = json_decode($request->getContent(), true);
 
@@ -26,38 +24,68 @@ class TeacherController extends AbstractController
             ], 400);
         }
 
-        $teacher = new Teacher();
+        if (
+            empty($data['kuerzel']) ||
+            empty($data['name']) ||
+            !isset($data['wochenstunden']) ||
+            !isset($data['user_id'])
+        ) {
+            return $this->json([
+                'message' => 'Kürzel, Name, Wochenstunden und User-ID sind erforderlich.'
+            ], 400);
+        }
 
-        $teacher->setKuerzel($data['kuerzel'] ?? null);
-        $teacher->setName($data['name'] ?? null);
-        $teacher->setWochenstunden($data['wochenstunden'] ?? null);
+        $user = $entityManager->getRepository(User::class)
+            ->find($data['user_id']);
 
-        $teacher->setKarenzVon(
-            !empty($data['karenz_von'])
-                ? new \DateTime($data['karenz_von'])
-                : null
-        );
+        if (!$user) {
+            return $this->json([
+                'message' => 'Der angegebene Benutzer wurde nicht gefunden.'
+            ], 404);
+        }
 
-        $teacher->setKarenzBis(
-            !empty($data['karenz_bis'])
-                ? new \DateTime($data['karenz_bis'])
-                : null
-        );
+        try {
+            $lehrer = new Lehrer();
 
-        $teacher->setTeilzeitHinweis($data['teilzeit_hinweis'] ?? null);
+            $lehrer->setUser($user);
+            $lehrer->setKuerzel($data['kuerzel']);
+            $lehrer->setName($data['name']);
+            $lehrer->setWochenstunden((int) $data['wochenstunden']);
 
-        $teacherRepository->save($teacher, true);
+            $lehrer->setKarenzVon(
+                !empty($data['karenz_von']) ? new \DateTimeImmutable($data['karenz_von']) : null
+            );
 
-        return $this->json([
-            'teacher' => [
-                'kuerzel' => $teacher->getKuerzel(),
-                'name' => $teacher->getName(),
-                'wochenstunden' => $teacher->getWochenstunden(),
-                'karenz_von' => $teacher->getKarenzVon()?->format('Y-m-d'),
-                'karenz_bis' => $teacher->getKarenzBis()?->format('Y-m-d'),
-                'teilzeit_hinweis' => $teacher->getTeilzeitHinweis(),
-            ],
-            'message' => 'Lehrer wurde erstellt',
-        ], 201);
+            $lehrer->setKarenzBis(
+                !empty($data['karenz_bis']) ? new \DateTimeImmutable($data['karenz_bis']) : null
+            );
+
+            $lehrer->setTeilzeitHinweis(
+                $data['teilzeit_hinweis'] ?? null
+            );
+
+            $entityManager->persist($lehrer);
+            $entityManager->flush();
+
+            return $this->json([
+                'teacher' => [
+                    'id' => $lehrer->getId(),
+                    'user_id' => $user->getId(),
+                    'kuerzel' => $lehrer->getKuerzel(),
+                    'name' => $lehrer->getName(),
+                    'wochenstunden' => $lehrer->getWochenstunden(),
+                    'karenz_von' => $lehrer->getKarenzVon()?->format('Y-m-d'),
+                    'karenz_bis' => $lehrer->getKarenzBis()?->format('Y-m-d'),
+                    'teilzeit_hinweis' => $lehrer->getTeilzeitHinweis(),
+                ],
+                'message' => 'Lehrer wurde erstellt',
+            ], 201);
+
+        } catch (\Throwable $e) {
+            return $this->json([
+                'message' => 'Fehler beim Erstellen des Lehrers.',
+                'detail' => $e->getMessage(),
+            ], 500);
+        }
     }
 }
