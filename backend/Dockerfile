@@ -29,7 +29,7 @@ RUN cp -a /var/www/html/vendor /var/www/vendor-cache
 
 # RUN find . -not -path './vendor/*' -exec chown www-data:www-data {} +
 
-COPY docker-entrypoint.sh /usr/local/bin/
+COPY ./docker-entrypoint.sh /usr/local/bin/
 EXPOSE 80
 
-ENTRYPOINT ["docker-entrypoint.sh"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
