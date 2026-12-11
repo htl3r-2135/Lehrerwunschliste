@@ -91,6 +91,11 @@ class Lehrer
     {
         $this->user = $user;
 
+        // Gegenseite synchron halten (User::$lehrer)
+        if ($user->getLehrer() !== $this) {
+            $user->setLehrer($this);
+        }
+
         return $this;
     }
 
