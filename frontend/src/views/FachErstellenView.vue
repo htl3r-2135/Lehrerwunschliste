@@ -1,16 +1,14 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
 import AppFooter from '@/components/AppFooter.vue'
 
 const router = useRouter()
 
-const alleAbteilungen = [
-  'WEBT',
-  'Informationstechnologie',
-  'Mechatronik'
-]
+const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost').replace(/\/$/, '')
+
+const alleAbteilungen = ref([])
 
 const name = ref('')
 const art = ref('Theorie/Labor')
@@ -20,9 +18,22 @@ const wochenstd = ref(null)
 const teiler = ref(null)
 
 const fehler = ref('')
+const erfolg = ref('')
+const speichert = ref(false)
 
-function speichern() {
+onMounted(async () => {
+  try {
+    const res = await fetch(`${API_URL}/api/faecher/abteilungen`)
+    if (!res.ok) throw new Error()
+    alleAbteilungen.value = await res.json()
+  } catch {
+    fehler.value = 'Die Abteilungen konnten nicht geladen werden.'
+  }
+})
+
+async function speichern() {
   fehler.value = ''
+  erfolg.value = ''
 
   if (!name.value.trim()) {
     fehler.value = 'Bitte einen Fachnamen eingeben.'
@@ -48,9 +59,35 @@ function speichern() {
     name: name.value.trim(),
     art: art.value,
     abteilungen: [...abteilungen.value],
-    stufen: [...stufen.value],
-    wochenstd: wochenstd.value,
-    teiler: teiler.value === '' ? null : teiler.value
+    schulstufen: [...stufen.value],
+    wochenstunden: wochenstd.value,
+    gruppenteiler: teiler.value === '' ? null : teiler.value
+  }
+
+  speichert.value = true
+  try {
+    const res = await fetch(`${API_URL}/api/faecher`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(fach)
+    })
+    const antwort = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      fehler.value = (antwort.fehler ?? ['Das Fach konnte nicht gespeichert werden.']).join(' ')
+      return
+    }
+
+    erfolg.value = antwort.message + ' Angelegte Fächer: ' + antwort.anzahl
+    name.value = ''
+    art.value = 'Theorie/Labor'
+    abteilungen.value = []
+    stufen.value = []
+    wochenstd.value = null
+    teiler.value = null
+  } catch {
+    fehler.value = 'Der Server ist nicht erreichbar. Bitte später erneut versuchen.'
+  } finally {
+    speichert.value = false
   }
 }
 
@@ -92,8 +129,8 @@ function weiter() {
 
         <span class="beschriftung">Abteilungen</span>
         <div class="tags">
-          <label v-for="a in alleAbteilungen" :key="a">
-            <input v-model="abteilungen" type="checkbox" :value="a"> {{ a }}
+          <label v-for="a in alleAbteilungen" :key="a.id">
+            <input v-model="abteilungen" type="checkbox" :value="a.id"> {{ a.name }}
           </label>
         </div>
 
@@ -119,8 +156,12 @@ function weiter() {
           {{ fehler }}
         </p>
 
+        <p v-if="erfolg" class="erfolgsmeldung" role="status">
+          {{ erfolg }}
+        </p>
+
         <div class="leiste">
-          <button class="primaer" type="submit">Speichern</button>
+          <button class="primaer" type="submit" :disabled="speichert">Speichern</button>
         </div>
       </form>
     </div>
@@ -224,6 +265,16 @@ function weiter() {
     border-radius: 9px;
     font-weight: 750;
     cursor: pointer;
+  }
+
+  .erfolgsmeldung {
+    color: #166534;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 9px;
+    padding: 11px 15px;
+    font-size: 13px;
+    margin-bottom: 16px;
   }
 
   .fehlermeldung {

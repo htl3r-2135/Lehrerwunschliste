@@ -10,4 +10,5 @@ enum FachArt: string
 {
     case THEORIE = 'Theorie';
     case LABOR = 'Labor';
+    case THEORIE_LABOR = 'Theorie/Labor';
 }
