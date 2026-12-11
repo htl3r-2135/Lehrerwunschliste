@@ -12,7 +12,7 @@ const FRISTEN_ENDPOINT = `${API_URL}/api/fristen/`
  * Browser (localStorage) zwischengespeichert, damit die Seite testbar ist.
  * Sobald /api/fristen existiert, auf false setzen.
  */
-const LOKALER_FALLBACK = true
+const LOKALER_FALLBACK = false
 const STORAGE_KEY = 'lwl.fristen'
 
 function ladeLokal(): Frist[] {

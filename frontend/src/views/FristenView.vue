@@ -60,21 +60,13 @@ async function speichern() {
   meldung.value = null
   speichert.value = true
   try {
-    await fetch("http://localhost/api/fristen/create", {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        admin: eingaben.admin,
-        lehrer: eingaben.lehrer,
-        fachverantwortliche: eingaben.fachverantwortliche,
-        av_direktion: eingaben.av_direktion
-      }),
-    })
-      .then(response => response.json())
-      .then(data => console.log(data))
-      .catch(error => console.error('Error:', error));
+    const gespeicherte = await speichereFristen(
+      FRIST_ROLLEN.map(({ rolle }) => ({
+        rolle,
+        datum: eingaben[rolle] || null,
+      })),
+    )
+    uebernehme(gespeicherte)
 
     meldung.value = { typ: 'erfolg', text: 'Die Fristen wurden gespeichert.' }
   } catch {
@@ -138,8 +130,8 @@ function logout() {
 
 .fristen-seite {
   min-height: 100vh;
-  background: var(--farbe-hintergrund);
-  color: var(--farbe-text);
+  background: #f8f7f2;
+  color: #292a26;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Arial, sans-serif;
   font-size: 14px;
   line-height: 1.5;
@@ -157,10 +149,11 @@ header {
   justify-content: space-between;
   align-items: center;
   gap: 20px;
+  width: 100%;
   min-height: 88px;
   padding: 20px max(28px, calc((100vw - 1100px) / 2));
-  background: var(--farbe-karte);
-  border-bottom: 1px solid var(--farbe-rahmen);
+  background: #fffefa;
+  border-bottom: 1px solid #ede9dd;
 }
 
 header h2 {
@@ -168,6 +161,7 @@ header h2 {
   font-size: 21px;
   font-weight: 750;
   letter-spacing: -0.5px;
+  line-height: 1.3;
 }
 
 /* BUTTONS */
@@ -180,20 +174,21 @@ button {
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
-  background: var(--farbe-karte);
-  color: var(--farbe-text);
-  border: 1px solid var(--farbe-rahmen);
+  background: #fffefa;
+  color: #292a26;
+  border: 1px solid #ede9dd;
   border-radius: 9px;
   cursor: pointer;
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
+    box-shadow 0.2s ease,
     transform 0.2s ease;
 }
 
 button:hover:not(:disabled) {
-  background: var(--farbe-karte-sanft);
-  border-color: var(--farbe-primaer);
+  background: #fffbeb;
+  border-color: #e2b444;
 }
 
 button:active:not(:disabled) {
@@ -207,7 +202,7 @@ button:disabled {
 
 button:focus-visible,
 input:focus-visible {
-  outline: 3px solid var(--farbe-fokus);
+  outline: 3px solid rgb(226 180 68 / 23%);
   outline-offset: 3px;
 }
 
@@ -215,6 +210,8 @@ input:focus-visible {
 main {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  width: 100%;
   max-width: 1100px;
   margin: 0 auto;
   padding: 55px 28px 90px;
@@ -228,10 +225,11 @@ main {
 
 /* KARTE */
 .karte {
-  background: var(--farbe-karte);
-  border: 1px solid var(--farbe-rahmen);
+  width: 100%;
+  background: #fffefa;
+  border: 1px solid #ede9dd;
   border-radius: 15px;
-  box-shadow: 0 7px 24px var(--farbe-schatten);
+  box-shadow: 0 7px 24px rgb(63 54 27 / 5%);
   overflow: hidden;
 }
 
@@ -242,7 +240,8 @@ main {
   font-size: 21px;
   font-weight: 750;
   letter-spacing: -0.5px;
-  border-bottom: 1px solid var(--farbe-rahmen);
+  line-height: 1.3;
+  border-bottom: 1px solid #ede9dd;
 }
 
 .karte h3::before {
@@ -252,14 +251,14 @@ main {
   top: 26px;
   bottom: 26px;
   width: 4px;
-  background: var(--farbe-primaer);
+  background: #e2b444;
   border-radius: 0 3px 3px 0;
 }
 
 .hinweis {
   margin: 0;
   padding: 32px;
-  color: var(--farbe-text-sekundaer);
+  color: #77766d;
 }
 
 /* EINZELNE FRISTEN */
@@ -270,7 +269,8 @@ main {
   gap: 30px;
   min-height: 100px;
   padding: 22px 32px;
-  border-bottom: 1px solid var(--farbe-rahmen);
+  background: #fffefa;
+  border-bottom: 1px solid #ede9dd;
   transition: background-color 0.2s ease;
 }
 
@@ -279,7 +279,7 @@ main {
 }
 
 .frist:hover {
-  background: var(--farbe-primaer-sehr-hell);
+  background: #fff8e4;
 }
 
 .frist-text {
@@ -292,15 +292,16 @@ main {
 .frist-text label {
   font-size: 15px;
   font-weight: 650;
+  line-height: 1.5;
 }
 
 .frist-gespeichert {
   font-size: 13px;
-  color: var(--farbe-text-sekundaer);
+  color: #77766d;
 }
 
 .frist-gespeichert strong {
-  color: var(--farbe-primaer-dunkel);
+  color: #816013;
 }
 
 /* DATUMSEINGABE */
@@ -309,9 +310,9 @@ input[type='date'] {
   min-height: 45px;
   flex-shrink: 0;
   padding: 11px 15px;
-  background: var(--farbe-weiss);
-  color: var(--farbe-text);
-  border: 1px solid var(--farbe-rahmen);
+  background: #fffefa;
+  color: #292a26;
+  border: 1px solid #ede9dd;
   border-radius: 9px;
   font-family: inherit;
   font-size: 14px;
@@ -324,11 +325,11 @@ input[type='date'] {
 
 input[type='date']:hover,
 input[type='date']:focus {
-  border-color: var(--farbe-primaer);
+  border-color: #e2b444;
 }
 
 input[type='date']:focus {
-  box-shadow: 0 0 0 3px var(--farbe-primaer-hell);
+  box-shadow: 0 0 0 3px #fff2c9;
 }
 
 /* AKTIONEN */
@@ -348,28 +349,30 @@ input[type='date']:focus {
 }
 
 .meldung.erfolg {
-  background: var(--farbe-status-normal-hintergrund);
-  color: var(--farbe-status-normal-text);
+  background: #eaf1e6;
+  color: #55734f;
 }
 
 .meldung.fehler {
-  background: var(--farbe-status-voll-hintergrund);
-  color: var(--farbe-status-voll-text);
+  background: #fbe9dd;
+  color: #9c582f;
 }
 
 #speichern {
   min-width: 135px;
   min-height: 46px;
   padding: 13px 27px;
-  background: var(--farbe-primaer);
-  border-color: var(--farbe-primaer);
+  background: #e2b444;
+  color: #292a26;
+  border: 1px solid #e2b444;
+  border-radius: 9px;
   font-weight: 750;
-  box-shadow: 0 4px 12px var(--farbe-schatten);
+  box-shadow: 0 4px 12px rgb(63 54 27 / 5%);
 }
 
 #speichern:hover:not(:disabled) {
-  background: var(--farbe-primaer-hover);
-  border-color: var(--farbe-primaer-hover);
+  background: #d3a32e;
+  border-color: #d3a32e;
 }
 
 /* TABLET */
