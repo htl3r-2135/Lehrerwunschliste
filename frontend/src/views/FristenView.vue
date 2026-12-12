@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { FRIST_ROLLEN, type Frist, type FristRolle } from '@/types/frist'
 import { ladeFristen, speichereFristen } from '@/services/fristenService'
 import { ladeSchuljahr } from '@/services/schuljahrService'
+import AppHeader from '@/components/AppHeader.vue'
 
 const router = useRouter()
 
@@ -90,10 +91,7 @@ function logout() {
 
 <template>
   <div class="fristen-seite">
-    <header>
-      <h2>Fristen | Schuljahr {{ schuljahr }}</h2>
-      <button type="button" @click="logout">Logout</button>
-    </header>
+    <AppHeader titel="Fristen" @logout="logout" />
 
     <main>
       <button type="button" class="zurueck" @click="zurueck">Back</button>

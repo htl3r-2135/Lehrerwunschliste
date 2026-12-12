@@ -1,5 +1,18 @@
 /* color palette from <https://github.com/vuejs/theme> */
 :root {
+  --farbe-hintergrund: #f8f7f2;
+  --farbe-oberflaeche: #fffefa;
+  --farbe-oberflaeche-sanft: #fffbeb;
+  --farbe-primaer: #e2b444;
+  --farbe-primaer-hover: #d3a32e;
+  --farbe-primaer-dunkel: #816013;
+  --farbe-primaer-hell: #fff2c9;
+  --farbe-text: #292a26;
+  --farbe-text-sekundaer: #77766d;
+  --farbe-rahmen: #ede9dd;
+  --farbe-schatten: rgb(63 54 27 / 5%);
+  --farbe-fokus: rgb(226 180 68 / 23%);
+
   --vt-c-white: #ffffff;
   --vt-c-white-soft: #f8f8f8;
   --vt-c-white-mute: #f2f2f2;
