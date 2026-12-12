@@ -14,20 +14,19 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api/fristen')]
 class FristenController extends AbstractController
 {
-    private const ROLLEN = [
-        'admin',
-        'lehrer',
-        'fachverantwortliche',
-        'av_direktion',
-    ];
-
     public function __construct(
         private readonly FristRepository $fristRepository,
         private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
-    #[Route('', methods: ['GET'])]
+    /**
+     * GET /api/fristen/
+     *
+     * Returns the deadlines assigned to the currently active school year.
+     *
+     * @return JsonResponse 200 with a list of deadlines, or 404 if no active school year exists
+     */
     #[Route('/', methods: ['GET'])]
     public function getFristen(): JsonResponse
     {
@@ -44,7 +43,20 @@ class FristenController extends AbstractController
         return $this->json($fristen);
     }
 
-    #[Route('', methods: ['PUT'])]
+    /**
+     * PUT /api/fristen/
+     *
+     * Creates or updates deadlines for the currently active school year.
+     *
+     * The request body may contain either a list of objects or an object grouped by role:
+     * - List: [{"rolle": "admin", "datum": "2026-12-31"}, ...]
+     * - Object: {"admin": "2026-12-31", "lehrer": "2026-12-31", ...}
+     *
+     * Supported roles are admin, lehrer, fachverantwortliche and av_direktion.
+     * Dates must use the Y-m-d format. Entries with a missing or empty date are ignored.
+     *
+     * @return JsonResponse 200 with the updated deadlines, 400 for invalid input, or 404 if no active school year exists
+     */
     #[Route('/', methods: ['PUT'])]
     public function updateFristen(Request $request): JsonResponse
     {
@@ -58,7 +70,6 @@ class FristenController extends AbstractController
             return $this->json(['message' => 'Ungueltige JSON-Daten'], 400);
         }
 
-        // Frontend payload: [{rolle: "...", datum: "YYYY-MM-DD"}]
         $entries = array_is_list($payload) ? $payload : [
             ['rolle' => 'admin', 'datum' => $payload['admin'] ?? null],
             ['rolle' => 'lehrer', 'datum' => $payload['lehrer'] ?? null],
@@ -72,17 +83,11 @@ class FristenController extends AbstractController
             }
 
             $typ = $entry['rolle'];
-            if (!in_array($typ, self::ROLLEN, true)) {
-                return $this->json(['message' => "Unbekannte Frist-Rolle: {$typ}"], 400);
-            }
 
             $datumValue = $entry['datum'] ?? null;
             $existing = $this->fristRepository->findOneBySchuljahrAndTyp($schuljahr, $typ);
 
             if ($datumValue === null || $datumValue === '') {
-                if ($existing) {
-                    $this->fristRepository->remove($existing, false);
-                }
                 continue;
             }
 

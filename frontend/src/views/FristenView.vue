@@ -3,10 +3,11 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { FRIST_ROLLEN, type Frist, type FristRolle } from '@/types/frist'
 import { ladeFristen, speichereFristen } from '@/services/fristenService'
+import { ladeSchuljahr } from '@/services/schuljahrService'
 
 const router = useRouter()
 
-const schuljahr = '2026/27'
+const schuljahr = ref("");
 
 /** Werte in den Eingabefeldern */
 const eingaben = reactive<Record<FristRolle, string>>({
@@ -49,6 +50,7 @@ function uebernehme(fristen: Frist[]) {
 onMounted(async () => {
   try {
     uebernehme(await ladeFristen())
+    schuljahr.value = (await ladeSchuljahr()).bezeichnung;
   } catch {
     meldung.value = { typ: 'fehler', text: 'Die Fristen konnten nicht geladen werden.' }
   } finally {
@@ -81,6 +83,7 @@ function zurueck() {
 }
 
 function logout() {
+  // TODO: LOGOUT LOGIC
   router.push('/anmeldung')
 }
 </script>
