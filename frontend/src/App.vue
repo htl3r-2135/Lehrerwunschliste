@@ -8,10 +8,6 @@ function logout() {
 
 <template>
   <div class="shell">
-    <header class="topbar">
-      <div class="admin-area"><span>Admin</span><button class="logout" type="button" @click="logout">Logout</button></div>
-      <RouterLink to="/lehrer/neu">Lehrer erstellen</RouterLink>
-    </header>
     <RouterView />
   </div>
 </template>

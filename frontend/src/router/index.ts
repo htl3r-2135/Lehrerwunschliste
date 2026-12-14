@@ -8,22 +8,22 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { 
-      path: '/lehrer/neu', 
+      path: '/admin/lehrer', 
       name: 'teacher-create', 
       component: TeacherCreateView
     },
     {
-      path: '/abteilungen',
+      path: '/admin/abteilungen',
       name: 'abteilungen',
       component: AbteilungView,
     },
     {
-      path: '/fach',
+      path: '/admin/fach',
       name: 'fach',
       component: FachErstellenView,
     },
     {
-      path: '/fristen',
+      path: '/admin/fristen',
       name: 'fristen',
       component: FristenView,
     }
