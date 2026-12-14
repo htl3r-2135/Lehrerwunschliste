@@ -105,7 +105,7 @@ function weiter() {
 </script>
 
 <template>
-  <AppHeader titel="Fächer | Schuljahr 2026/27" @logout="logout" />
+  <AppHeader titel="Fächer" @logout="logout" />
 
   <main>
     <div class="karte">
@@ -171,92 +171,92 @@ function weiter() {
 </template>
 
 <style scoped>
-  main {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 55px 28px 24px;
-  }
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 55px 28px 24px;
+}
 
-  .karte {
-    background: #fffefa;
-    border: 1px solid #ede9dd;
-    border-radius: 15px;
-    box-shadow: 0 7px 24px rgb(63 54 27 / 5%);
-  }
+.karte {
+  background: #fffefa;
+  border: 1px solid #ede9dd;
+  border-radius: 15px;
+  box-shadow: 0 7px 24px rgb(63 54 27 / 5%);
+}
 
-  .karte h3 {
-    margin: 0;
-    padding: 27px 32px;
-    font-size: 21px;
-    border-bottom: 1px solid #ede9dd;
-    border-left: 4px solid #e2b444;
-  }
+.karte h3 {
+  margin: 0;
+  padding: 27px 32px;
+  font-size: 21px;
+  border-bottom: 1px solid #ede9dd;
+  border-left: 4px solid #e2b444;
+}
 
-  .inhalt {
-    padding: 28px 32px 30px;
-  }
+.inhalt {
+  padding: 28px 32px 30px;
+}
 
-  .zeile {
-    display: flex;
-    gap: 22px;
-    margin-bottom: 24px;
-  }
+.zeile {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 24px;
+}
 
-  .feld {
-    flex: 1;
-  }
+.feld {
+  flex: 1;
+}
 
-  .feld.schmal {
-    flex: 0 0 190px;
-  }
+.feld.schmal {
+  flex: 0 0 190px;
+}
 
-  label,
-  .beschriftung {
-    display: block;
-    margin-bottom: 9px;
-    font-size: 13px;
-    font-weight: 650;
-  }
+label,
+.beschriftung {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 13px;
+  font-weight: 650;
+}
 
-  input[type="text"],
-  input[type="number"],
-  select {
-    width: 100%;
-    min-height: 45px;
-    padding: 11px 15px;
-    border: 1px solid #ede9dd;
-    border-radius: 9px;
-    box-sizing: border-box;
-  }
+input[type="text"],
+input[type="number"],
+select {
+  width: 100%;
+  min-height: 45px;
+  padding: 11px 15px;
+  border: 1px solid #ede9dd;
+  border-radius: 9px;
+  box-sizing: border-box;
+}
 
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 24px;
-  }
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
 
-  .tags label {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    padding: 11px 16px;
-    background: #fffbeb;
-    border: 1px solid #ede9dd;
-    border-radius: 9px;
-    cursor: pointer;
-  }
+.tags label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 16px;
+  background: #fffbeb;
+  border: 1px solid #ede9dd;
+  border-radius: 9px;
+  cursor: pointer;
+}
 
-  .tags label:has(input:checked) {
-    background: #fff2c9;
-    border-color: #e2b444;
-  }
+.tags label:has(input:checked) {
+  background: #fff2c9;
+  border-color: #e2b444;
+}
 
-  .leiste {
-    display: flex;
-    justify-content: flex-end;
-  }
+.leiste {
+  display: flex;
+  justify-content: flex-end;
+}
 
   .primaer {
     padding: 11px 22px;
@@ -277,13 +277,13 @@ function weiter() {
     margin-bottom: 16px;
   }
 
-  .fehlermeldung {
-    color: #b91c1c;
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    border-radius: 9px;
-    padding: 11px 15px;
-    font-size: 13px;
-    margin-bottom: 16px;
-  }
+.fehlermeldung {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  padding: 11px 15px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
 </style>
