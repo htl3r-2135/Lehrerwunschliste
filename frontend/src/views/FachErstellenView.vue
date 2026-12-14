@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
@@ -42,15 +42,6 @@ function speichern() {
   if (stufen.value.length === 0) {
     fehler.value = 'Bitte mindestens eine Schulstufe auswählen.'
     return
-  }
-
-  const fach = {
-    name: name.value.trim(),
-    art: art.value,
-    abteilungen: [...abteilungen.value],
-    stufen: [...stufen.value],
-    wochenstd: wochenstd.value,
-    teiler: teiler.value === '' ? null : teiler.value
   }
 }
 

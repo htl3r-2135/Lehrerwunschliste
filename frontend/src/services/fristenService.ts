@@ -9,31 +9,23 @@ const FRISTEN_ENDPOINT = `${API_URL}/api/fristen/`
 
 /** GET /api/fristen → Frist[] */
 export async function ladeFristen(): Promise<Frist[]> {
-  try {
-    const res = await fetch(FRISTEN_ENDPOINT, {
-      headers: {
-        "Accept": 'application/json'
-      }
-    })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    return (await res.json()) as Frist[]
-  } catch (err) {
-    throw err
-  }
+  const res = await fetch(FRISTEN_ENDPOINT, {
+    headers: {
+      "Accept": 'application/json'
+    }
+  })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return (await res.json()) as Frist[]
 }
 
 /** PUT /api/fristen mit Frist[] → gibt die gespeicherten Fristen zurück */
 export async function speichereFristen(fristen: Frist[]): Promise<Frist[]> {
-  try {
-    const res = await fetch(FRISTEN_ENDPOINT, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(fristen),
-    })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    return (await res.json()) as Frist[]
-  } catch (err) {
-    throw err
-  }
+  const res = await fetch(FRISTEN_ENDPOINT, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(fristen),
+  })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return (await res.json()) as Frist[]
 }

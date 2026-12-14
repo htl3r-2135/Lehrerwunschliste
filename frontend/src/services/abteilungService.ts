@@ -7,7 +7,7 @@ export interface Abteilung {
   klassen: number
 }
 
-async function apiRequest(path: string, options: RequestInit = {}): Promise<any> {
+async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     ...options,
     headers: {
@@ -17,34 +17,41 @@ async function apiRequest(path: string, options: RequestInit = {}): Promise<any>
     },
   })
 
-  const data = await response.json().catch(() => null)
+  const data: unknown = await response.json().catch(() => null)
   if (!response.ok) {
-    throw new Error(data?.message ?? `HTTP ${response.status}`)
+    const message =
+      typeof data === 'object'
+      && data !== null
+      && 'message' in data
+      && typeof data.message === 'string'
+        ? data.message
+        : `HTTP ${response.status}`
+    throw new Error(message)
   }
 
-  return data
+  return data as T
 }
 
 export function ladeAbteilungen(): Promise<Abteilung[]> {
-  return apiRequest(ABTEILUNG_ENDPOINT)
+  return apiRequest<Abteilung[]>(ABTEILUNG_ENDPOINT)
 }
 
 export function erstelleAbteilung(name: string): Promise<Abteilung> {
-  return apiRequest(ABTEILUNG_ENDPOINT, {
+  return apiRequest<Abteilung>(ABTEILUNG_ENDPOINT, {
     method: 'POST',
     body: JSON.stringify({ name }),
   })
 }
 
 export function aktualisiereAbteilung(id: number, name: string): Promise<Abteilung> {
-  return apiRequest(`${ABTEILUNG_ENDPOINT}${id}`, {
+  return apiRequest<Abteilung>(`${ABTEILUNG_ENDPOINT}${id}`, {
     method: 'PUT',
     body: JSON.stringify({ name }),
   })
 }
 
 export function loescheAbteilung(id: number): Promise<{ message: string }> {
-  return apiRequest(`${ABTEILUNG_ENDPOINT}${id}`, {
+  return apiRequest<{ message: string }>(`${ABTEILUNG_ENDPOINT}${id}`, {
     method: 'DELETE',
   })
 }
