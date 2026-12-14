@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  defineEmits(['zurueck', 'weiter'])
+  defineEmits(['zurueck', 'weiter']);
 </script>
 
 <template>
