@@ -2,11 +2,10 @@
 
 namespace App\Entity;
 
-use App\Repository\FristRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity(repositoryClass: FristRepository::class)]
+#[ORM\Entity]
 #[ORM\Table(name: 'frist')]
 class Frist
 {
