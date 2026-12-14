@@ -4,6 +4,7 @@ import { ref } from 'vue'
 export interface Teacher {
   id: number
   user_id: number
+  email: string
   kuerzel: string
   name: string
   wochenstunden: number
@@ -12,64 +13,53 @@ export interface Teacher {
   teilzeit_hinweis: string | null
 }
 
-export type CreateTeacher = Omit<Teacher, 'id'>
+export interface NewTeacher {
+  email: string
+  kuerzel: string
+  name: string
+  wochenstunden: number
+  karenz_von: string | null
+  karenz_bis: string | null
+  teilzeit_hinweis: string | null
+}
 
 export const useTeacherStore = defineStore('teacher', () => {
   const teachers = ref<Teacher[]>([])
   const loading = ref(false)
-  const message = ref('')
-  const error = ref('')
 
-  async function createTeacher(teacher: CreateTeacher) {
+  async function fetchTeachers() {
     loading.value = true
-    error.value = ''
-    message.value = ''
-
     try {
-      const res = await fetch('http://localhost/api/teacher/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify(teacher)
-      })
-
-      const responseText = await res.text()
-
-      let data
-
-      try {
-        data = responseText ? JSON.parse(responseText) : {}
-      } catch {
-        throw new Error(
-          `Backend liefert kein gültiges JSON (HTTP ${res.status}): ${responseText.slice(0, 300)}`
-        )
+      const response = await fetch("http://localhost/api/teacher/")
+      if (!response.ok) {
+        throw new Error('Lehrer konnten nicht geladen werden.')
       }
-
-      if (!res.ok) {
-        error.value = data.message || 'Fehler beim Erstellen des Lehrers.'
-        return
-      }
-
-      teachers.value.push(data.teacher)
-      message.value = data.message
-
-    } catch (e) {
-      console.error('Fehler beim Erstellen:', e)
-      error.value = e instanceof Error
-        ? e.message
-        : 'Fehler beim Erstellen des Lehrers.'
+      teachers.value = await response.json()
     } finally {
       loading.value = false
     }
   }
 
-  return {
-    teachers,
-    loading,
-    error,
-    message,
-    createTeacher
-  }
+  async function createTeacher(newTeacher: NewTeacher) {
+    const response = await fetch("http://localhost/api/teacher/", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newTeacher),
+    })
+
+    const body = await response.json().catch(() => ({}))
+
+    if (!response.ok) {
+        throw new Error(body.message ?? 'Lehrer konnte nicht erstellt werden.')
+    }
+
+    const created: Teacher = body
+
+    teachers.value = [...teachers.value, created]
+        .sort((a, b) => a.kuerzel.localeCompare(b.kuerzel))
+
+    return created
+}
+
+  return { teachers, loading, fetchTeachers, createTeacher }
 })

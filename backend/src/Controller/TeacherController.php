@@ -4,6 +4,9 @@ namespace App\Controller;
 
 use App\Entity\Lehrer;
 use App\Entity\User;
+use App\Entity\Role;
+use App\Repository\RoleRepository;
+use App\Repository\TeacherRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -11,81 +14,83 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/api/teacher')]
-class TeacherController extends AbstractController
+final class TeacherController extends AbstractController
 {
+    #[Route('/', methods: ['GET'])]
+public function index(EntityManagerInterface $em): JsonResponse
+{
+    $result = [];
+
+    foreach ($em->getRepository(Lehrer::class)->findAll() as $lehrer) {
+        $result[] = [
+            'id' => $lehrer->getId(),
+            'kuerzel' => $lehrer->getKuerzel(),
+            'name' => $lehrer->getName(),
+            'email' => $lehrer->getUser()->getEmail(),
+            'wochenstunden' => $lehrer->getWochenstunden(),
+            'karenz_von' => $lehrer->getKarenzVon()?->format('Y-m-d'),
+            'karenz_bis' => $lehrer->getKarenzBis()?->format('Y-m-d'),
+            'teilzeit_hinweis' => $lehrer->getTeilzeitHinweis(),
+        ];
+    }
+
+    return $this->json($result);
+}
+
     #[Route('/', methods: ['POST'])]
-    public function createTeacher(Request $request,EntityManagerInterface $entityManager): JsonResponse 
+    public function create(Request $request, EntityManagerInterface $em): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
+        $data = $request->toArray();
 
-        if (!is_array($data)) {
-            return $this->json([
-                'message' => 'Ungültige JSON-Daten'
-            ], 400);
+        if (!filter_var($data['email'] ?? '', FILTER_VALIDATE_EMAIL) || strlen($data['kuerzel'] ?? '') !== 3) {
+            return $this->json(['message' => 'E-Mail oder Kürzel ungültig.'], 400);
         }
 
-        if (
-            empty($data['kuerzel']) ||
-            empty($data['name']) ||
-            !isset($data['wochenstunden']) ||
-            !isset($data['user_id'])
-        ) {
-            return $this->json([
-                'message' => 'Kürzel, Name, Wochenstunden und User-ID sind erforderlich.'
-            ], 400);
-        }
+        #Rolle setzen manuell
+        $role = new Role();
+        $role->setBezeichnung('LEHRER');
 
-        $user = $entityManager->getRepository(User::class)
-            ->find($data['user_id']);
+        #User und Lehrer speichern
+        $user = new User();
+        $user->setEmail($data['email']);
+        $user->setRole($role);
 
-        if (!$user) {
-            return $this->json([
-                'message' => 'Der angegebene Benutzer wurde nicht gefunden.'
-            ], 404);
-        }
+        $lehrer = new Lehrer();
+        $lehrer->setKuerzel($data['kuerzel']);
+        $lehrer->setName($data['name']);
+        $lehrer->setWochenstunden((int) $data['wochenstunden']);
 
-        try {
-            $lehrer = new Lehrer();
+        $lehrer->setKarenzVon(
+            !empty($data['karenz_von'])
+                ? new \DateTimeImmutable($data['karenz_von'])
+                : null
+        );
 
-            $lehrer->setUser($user);
-            $lehrer->setKuerzel($data['kuerzel']);
-            $lehrer->setName($data['name']);
-            $lehrer->setWochenstunden((int) $data['wochenstunden']);
+        $lehrer->setKarenzBis(
+            !empty($data['karenz_bis'])
+                ? new \DateTimeImmutable($data['karenz_bis'])
+                : null
+        );
 
-            $lehrer->setKarenzVon(
-                !empty($data['karenz_von']) ? new \DateTimeImmutable($data['karenz_von']) : null
-            );
+        $lehrer->setTeilzeitHinweis($data['teilzeit_hinweis'] ?? null);
 
-            $lehrer->setKarenzBis(
-                !empty($data['karenz_bis']) ? new \DateTimeImmutable($data['karenz_bis']) : null
-            );
+        $user->setLehrer($lehrer);
 
-            $lehrer->setTeilzeitHinweis(
-                $data['teilzeit_hinweis'] ?? null
-            );
+        $em->persist($role);
+        $em->persist($user);
+        $em->persist($lehrer);
 
-            $entityManager->persist($lehrer);
-            $entityManager->flush();
+        $em->flush();
 
-            return $this->json([
-                'teacher' => [
-                    'id' => $lehrer->getId(),
-                    'user_id' => $user->getId(),
-                    'kuerzel' => $lehrer->getKuerzel(),
-                    'name' => $lehrer->getName(),
-                    'wochenstunden' => $lehrer->getWochenstunden(),
-                    'karenz_von' => $lehrer->getKarenzVon()?->format('Y-m-d'),
-                    'karenz_bis' => $lehrer->getKarenzBis()?->format('Y-m-d'),
-                    'teilzeit_hinweis' => $lehrer->getTeilzeitHinweis(),
-                ],
-                'message' => 'Lehrer wurde erstellt',
-            ], 201);
-
-        } catch (\Throwable $e) {
-            return $this->json([
-                'message' => 'Fehler beim Erstellen des Lehrers.',
-                'detail' => $e->getMessage(),
-            ], 500);
-        }
+        return $this->json([
+            'id' => $lehrer->getId(),
+            'kuerzel' => $lehrer->getKuerzel(),
+            'name' => $lehrer->getName(),
+            'email' => $user->getEmail(),
+            'wochenstunden' => $lehrer->getWochenstunden(),
+            'karenz_von' => $lehrer->getKarenzVon()?->format('Y-m-d'),
+            'karenz_bis' => $lehrer->getKarenzBis()?->format('Y-m-d'),
+            'teilzeit_hinweis' => $lehrer->getTeilzeitHinweis(),
+        ], 201);
     }
 }
