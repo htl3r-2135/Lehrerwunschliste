@@ -26,7 +26,7 @@ export const useTeacherStore = defineStore('teacher', () => {
     message.value = ''
 
     try {
-      const res = await fetch('/api/teacher/', {
+      const res = await fetch('http://localhost/api/teacher/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
