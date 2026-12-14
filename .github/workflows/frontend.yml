@@ -1,4 +1,4 @@
-name: Frontend Unit Tests and Lint
+name: Frontend Linting
 
 "on":
   push:
@@ -7,7 +7,7 @@ name: Frontend Unit Tests and Lint
       - ".github/workflows/frontend.yml"
 
 jobs:
-  unit_test-lint:
+  test-lint:
     runs-on: ubuntu-latest
     defaults:
       run:
