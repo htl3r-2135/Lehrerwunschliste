@@ -1,10 +1,5 @@
-<<<<<<< HEAD
-<script setup>
-import { onMounted, ref } from 'vue'
-=======
 <script setup lang="ts">
-import { ref } from 'vue'
->>>>>>> abteilung-erstellen
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
 import AppFooter from '@/components/AppFooter.vue'
@@ -13,7 +8,7 @@ const router = useRouter()
 
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost').replace(/\/$/, '')
 
-const alleAbteilungen = ref([])
+const alleAbteilungen = ref([{ id: 0, name: "" }])
 
 const name = ref('')
 const art = ref('Theorie/Labor')
@@ -59,7 +54,6 @@ async function speichern() {
     fehler.value = 'Bitte mindestens eine Schulstufe auswählen.'
     return
   }
-<<<<<<< HEAD
 
   const fach = {
     name: name.value.trim(),
@@ -95,8 +89,6 @@ async function speichern() {
   } finally {
     speichert.value = false
   }
-=======
->>>>>>> abteilung-erstellen
 }
 
 function logout() {
