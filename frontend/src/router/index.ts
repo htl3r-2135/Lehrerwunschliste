@@ -1,11 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import TeacherCreateView from '../views/TeacherCreateView.vue'
 import AbteilungView from '../views/AbteilungView.vue'
 import FachErstellenView from '../views/FachErstellenView.vue'
 import FristenView from '../views/FristenView.vue'
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: createWebHistory(),
   routes: [
+    { 
+      path: '/lehrer/neu', 
+      name: 'teacher-create', 
+      component: TeacherCreateView
+    },
     {
       path: '/abteilungen',
       name: 'abteilungen',
@@ -20,7 +26,7 @@ const router = createRouter({
       path: '/fristen',
       name: 'fristen',
       component: FristenView,
-    },
+    }
   ],
 })
 
