@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
-import { useTeacherStore } from '@/stores/teacherStore.ts'
+import { useTeacherStore, type Teacher } from '@/stores/teacherStore.ts'
 
 const API = 'http://localhost/api'
 
@@ -30,14 +30,13 @@ const saving = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 
-// Fächer für "Fachverantwortlich für"
 const faecher = ref<FachOption[]>([])
 const faecherLaden = ref(true)
 const faecherFehler = ref('')
 
-// Lehrerliste: aufgeklappte Zeilen und Löschen
 const offeneZeilen = ref<number[]>([])
 const loeschtId = ref<number | null>(null)
+const editId = ref<number | null>(null)
 const listenFehler = ref('')
 const listenErfolg = ref('')
 
@@ -70,8 +69,9 @@ async function submit(): Promise<void> {
   }
 
   saving.value = true
+
   try {
-    const created = await store.createTeacher({
+    const daten = {
       kuerzel: form.kuerzel.trim(),
       name: form.name.trim(),
       email: form.email.trim(),
@@ -80,8 +80,16 @@ async function submit(): Promise<void> {
       karenz_bis: form.karenz_bis || null,
       teilzeit_hinweis: form.teilzeit_hinweis.trim() || null,
       faecher: form.fachverantwortlich ? [...form.faecher] : [],
-    })
-    successMessage.value = `Lehrer ${created.kuerzel} (${created.name}) wurde angelegt.`
+    }
+
+    if (editId.value !== null) {
+      const updated = await store.updateTeacher(editId.value, daten)
+      successMessage.value = `Lehrer ${updated.name} wurde aktualisiert.`
+    } else {
+      const created = await store.createTeacher(daten)
+      successMessage.value = `Lehrer ${created.name} wurde angelegt.`
+    }
+
     resetForm()
   } catch (e) {
     errorMessage.value = e instanceof Error ? e.message : 'Unbekannter Fehler.'
@@ -100,6 +108,7 @@ function resetForm(): void {
   form.karenz_von = ''
   form.karenz_bis = ''
   form.teilzeit_hinweis = ''
+  editId.value = null
 }
 
 function formatDate(value: string | null): string {
@@ -126,6 +135,26 @@ function toggleDetails(id: number): void {
   offeneZeilen.value = offeneZeilen.value.includes(id)
     ? offeneZeilen.value.filter((offen) => offen !== id)
     : [...offeneZeilen.value, id]
+}
+
+function bearbeiten(teacher: Teacher): void {
+  editId.value = teacher.id
+
+  form.kuerzel = teacher.kuerzel
+  form.name = teacher.name
+  form.email = teacher.email
+  form.wochenstunden = String(teacher.wochenstunden)
+  form.karenz_von = teacher.karenz_von ?? ''
+  form.karenz_bis = teacher.karenz_bis ?? ''
+  form.teilzeit_hinweis = teacher.teilzeit_hinweis ?? ''
+
+  form.fachverantwortlich = (teacher.faecher?.length ?? 0) > 0
+  form.faecher = teacher.faecher?.map(fach => fach.id) ?? []
+
+  errorMessage.value = ''
+  successMessage.value = ''
+
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 async function loeschen(id: number, kuerzel: string, name: string): Promise<void> {
@@ -182,7 +211,7 @@ function logout() {
 
       <section class="card">
         <header class="card-header">
-          <h2>Lehrer erstellen</h2>
+          <h2>{{ editId !== null ? 'Lehrer bearbeiten' : 'Lehrer erstellen' }}</h2>
         </header>
 
         <form class="card-body" novalidate @submit.prevent="submit">
@@ -261,7 +290,16 @@ function logout() {
           <div class="form-footer">
             <p class="hint">→ Lehrer erhält E-Mail mit OTP zur Anmeldung</p>
             <button class="primary" type="submit" :disabled="saving">
-              {{ saving ? 'Speichern …' : 'Speichern' }}
+              {{
+                saving
+                  ? 'Speichern …'
+                  : editId !== null
+                    ? 'Änderungen speichern'
+                    : 'Speichern'
+              }}
+            </button>
+            <button v-if="editId !== null" type="button" @click="resetForm">
+              Abbrechen
             </button>
           </div>
         </form>
@@ -293,6 +331,7 @@ function logout() {
                 <th>Std.</th>
                 <th>Fachverantwortlich für</th>
                 <th>Details</th>
+                <th>Bearbeiten</th>
                 <th>Löschen</th>
               </tr>
             </thead>
@@ -327,23 +366,33 @@ function logout() {
                   <td>
                     <button
                       type="button"
+                      class="klein"
+                      :disabled="saving || loeschtId !== null"
+                      @click="bearbeiten(teacher)"
+                    >
+                      ✏️
+                    </button>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
                       class="klein loeschen"
                       :disabled="loeschtId !== null"
                       :aria-label="`${teacher.name} löschen`"
                       @click="loeschen(teacher.id, teacher.kuerzel, teacher.name)"
                     >
-                      {{ loeschtId === teacher.id ? 'Löschen …' : 'Löschen' }}
+                      {{ loeschtId === teacher.id ? '🗑️ …' : '🗑️' }}
                     </button>
                   </td>
                 </tr>
                 <tr v-if="offeneZeilen.includes(teacher.id)" class="details">
-                  <td colspan="7">
+                  <td colspan="8">
                     <dl>
                       <div>
                         <dt>Karenz</dt>
                         <dd>
                           <template v-if="teacher.karenz_von || teacher.karenz_bis">
-                            {{ formatDate(teacher.karenz_von) }} bis
+                            {{ formatDate(teacher.karenz_von) }} -
                             {{ formatDate(teacher.karenz_bis) }}
                           </template>
                           <template v-else>–</template>
@@ -672,6 +721,11 @@ input:disabled:hover {
 /* Tabelle */
 .tabelle {
   overflow-x: auto;
+}
+
+th:nth-child(7),
+td:nth-child(7) {
+  text-align: center;
 }
 
 table {
