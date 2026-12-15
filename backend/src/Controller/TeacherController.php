@@ -13,6 +13,7 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use App\Entity\Fach;
 
 #[Route('/api/teacher')]
 final class TeacherController extends AbstractController
@@ -108,6 +109,11 @@ final class TeacherController extends AbstractController
 
         $user->setLehrer($lehrer);
 
+        $fachIds = array_filter((array) ($daten['faecher'] ?? []), 'is_int');
+        foreach ($em->getRepository(Fach::class)->findBy(['id' => $fachIds]) as $fach) {
+            $fach->addVerantwortlicher($lehrer);
+        }
+
         $em->persist($user);
         $em->persist($lehrer);
 
@@ -126,6 +132,44 @@ final class TeacherController extends AbstractController
             'karenz_von' => $lehrer->getKarenzVon()?->format('Y-m-d'),
             'karenz_bis' => $lehrer->getKarenzBis()?->format('Y-m-d'),
             'teilzeit_hinweis' => $lehrer->getTeilzeitHinweis(),
+            'faecher' => array_map(
+                fn (Fach $f) => ['id' => $f->getId(), 'name' => $f->getName()],
+                $lehrer->getVerantworteteFaecher()->getValues(),
+            ),
         ], 201);
     }
+
+    #[Route('/{id}', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    public function loeschen(int $id, EntityManagerInterface $em): JsonResponse
+    {
+        $lehrer = $em->find(Lehrer::class, $id);
+        if (null === $lehrer) {
+            return $this->json(['fehler' => ['Diesen Lehrer gibt es nicht mehr.']], 404);
+        }
+
+        $user = $lehrer->getUser();
+
+        if (!$lehrer->getWuensche()->isEmpty()
+            || !$lehrer->getZuteilungen()->isEmpty()
+            || !$user->getVergebeneZuteilungen()->isEmpty()
+        ) {
+            return $this->json([
+                'fehler' => ['Der Lehrer hat noch Wünsche oder Zuteilungen und kann nicht gelöscht werden.'],
+            ], 409);
+        }
+
+        foreach ($lehrer->getVerantworteteFaecher()->toArray() as $fach) {
+            $fach->removeVerantwortlicher($lehrer);
+        }
+        foreach ($user->getOtpTokens()->toArray() as $token) {
+            $em->remove($token);
+        }
+
+        $em->remove($lehrer);
+        $em->remove($user);
+        $em->flush();
+
+        return new JsonResponse(null, 204);
+    }
+
 }
