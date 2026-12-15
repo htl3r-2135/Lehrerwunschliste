@@ -3,10 +3,16 @@ import TeacherCreateView from '../views/TeacherCreateView.vue'
 import AbteilungView from '../views/AbteilungView.vue'
 import FachErstellenView from '../views/FachErstellenView.vue'
 import FristenView from '../views/FristenView.vue'
+import AdminView from '@/views/AdminView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
+    { 
+      path: '/admin', 
+      name: 'admin', 
+      component: AdminView
+    },
     { 
       path: '/admin/lehrer', 
       name: 'teacher-create', 

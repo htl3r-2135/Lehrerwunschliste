@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
-
-function logout() {
-  console.log('logout')
-}
+import { RouterView } from 'vue-router'
 </script>
 
 <template>
