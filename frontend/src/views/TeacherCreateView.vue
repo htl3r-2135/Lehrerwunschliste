@@ -122,41 +122,48 @@ function logout() {
           <div class="grid">
             <label class="span-1">
               Kürzel
-              <input v-model="form.kuerzel" type="text" maxlength="3" />
+              <input v-model="form.kuerzel" type="text" maxlength="3" :disabled="saving" />
             </label>
 
             <label class="span-3">
               Name
-              <input v-model="form.name" type="text" maxlength="255" />
+              <input v-model="form.name" type="text" maxlength="255" :disabled="saving" />
             </label>
 
             <label class="span-3">
               E-Mail
-              <input v-model="form.email" type="email" />
+              <input v-model="form.email" type="email" :disabled="saving" />
             </label>
 
             <label class="span-1">
               Wochenstd.
-              <input v-model="form.wochenstunden" type="number" min="0" max="40" step="1" />
+              <input
+                v-model="form.wochenstunden"
+                type="number"
+                min="0"
+                max="40"
+                step="1"
+                :disabled="saving"
+              />
             </label>
 
             <label class="span-2">
               Karenz von
-              <input v-model="form.karenz_von" type="date" />
+              <input v-model="form.karenz_von" type="date" :disabled="saving" />
             </label>
 
             <label class="span-2">
               Karenz bis
-              <input v-model="form.karenz_bis" type="date" />
+              <input v-model="form.karenz_bis" type="date" :disabled="saving" />
             </label>
 
             <label class="span-4">
               Teilzeit-Hinweis
-              <input v-model="form.teilzeit_hinweis" type="text" maxlength="255" />
+              <input v-model="form.teilzeit_hinweis" type="text" maxlength="255" :disabled="saving" />
             </label>
 
             <label class="check span-4">
-              <input v-model="form.fachverantwortlich" type="checkbox" />
+              <input v-model="form.fachverantwortlich" type="checkbox" :disabled="saving" />
               Fachverantwortliche(r)
             </label>
           </div>
@@ -217,23 +224,9 @@ function logout() {
 </template>
 
 <style scoped>
-h1,
 h2 {
   color: var(--farbe-text);
   font-weight: 700;
-}
-
-/* Kopfzeile */
-.app-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 24px;
-  border-bottom: 1px solid var(--farbe-rahmen);
-}
-
-.app-header h1 {
-  font-size: 1.4rem;
 }
 
 /* Seite */
@@ -330,9 +323,9 @@ main {
 label {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 0.85rem;
-  font-weight: 700;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 650;
 }
 
 label.check {
@@ -341,27 +334,48 @@ label.check {
   gap: 12px;
 }
 
+/* Input-Design wie bei Abteilungen */
 input {
-  padding: 14px;
-  border: 1px solid var(--farbe-rahmen);
-  border-radius: 12px;
-  background: var(--farbe-hintergrund);
+  width: 100%;
+  min-height: 45px;
+  padding: 11px 15px;
+  background: var(--farbe-oberflaeche);
   color: var(--farbe-text);
-  font: inherit;
-  font-weight: normal;
+  border: 1px solid var(--farbe-rahmen);
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-input[type='checkbox'] {
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  accent-color: var(--farbe-primaer);
+input::placeholder {
+  color: var(--farbe-text-sekundaer);
+  opacity: 0.8;
+}
+
+input:hover,
+input:focus {
+  border-color: var(--farbe-primaer);
 }
 
 input:focus {
-  outline: none;
-  border-color: var(--farbe-primaer);
-  box-shadow: 0 0 0 3px var(--farbe-fokus);
+  box-shadow: 0 0 0 3px var(--farbe-primaer-hell);
+}
+
+input:focus-visible {
+  outline: 3px solid var(--farbe-fokus);
+  outline-offset: 3px;
+}
+
+/* muss nach der input-Regel stehen */
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--farbe-primaer);
 }
 
 .form-footer {
@@ -411,19 +425,34 @@ button:active:not(:disabled) {
   transform: translateY(1px);
 }
 
-/* Disabled mit Animation (Platzhalter, bis ich Fristen/Abteilung sehe) */
-button:disabled {
-  background: var(--farbe-primaer-hell);
-  border-color: var(--farbe-primaer-hell);
-  color: var(--farbe-text-sekundaer);
+/* Disabled-Zustand mit Animation wie bei Abteilungen/Fristen */
+button:disabled,
+input:disabled,
+button:disabled:hover,
+input:disabled:hover {
+  background-color: #efefef;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.2) 0 12px,
+    transparent 12px 24px
+  );
+  background-size: 34px 34px;
+  border-color: #afafaf;
+  color: #afafaf;
   cursor: not-allowed;
-  animation: pulsieren 1.2s ease-in-out infinite;
+  animation: slide-bg 10s linear infinite;
 }
 
-@keyframes pulsieren {
-  0%,
-  100% { opacity: 1; }
-  50% { opacity: 0.55; }
+@keyframes slide-bg {
+  from { background-position: 0 0; }
+  to { background-position: 300px 300px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:disabled,
+  input:disabled {
+    animation: none;
+  }
 }
 
 /* Meldungen */
