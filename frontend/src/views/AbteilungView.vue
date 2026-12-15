@@ -2,35 +2,23 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
-import {
-  aktualisiereAbteilung,
-  erstelleAbteilung,
-  ladeAbteilungen,
-  loescheAbteilung,
-  type Abteilung,
-} from '@/services/abteilungService'
-import { ladeSchuljahr } from '@/services/schuljahrService'
+import { useAbteilungStore } from '@/stores/abteilungStore'
+import type { Abteilung } from '@/services/abteilungService'
 
 const router = useRouter()
-const abteilungen = ref<Abteilung[]>([])
+const store = useAbteilungStore()
 const neuerName = ref('')
 const bearbeiteId = ref<number | null>(null)
 const bearbeiteName = ref('')
 const meldung = ref('')
 const fehler = ref('')
-const laedt = ref(true)
-const schuljahr = ref('')
 
 async function laden() {
-  laedt.value = true
   fehler.value = ''
   try {
-    abteilungen.value = await ladeAbteilungen()
-    schuljahr.value = (await ladeSchuljahr()).bezeichnung;
+    await store.fetchAbteilungen()
   } catch (error) {
     fehler.value = error instanceof Error ? error.message : 'Abteilungen konnten nicht geladen werden.'
-  } finally {
-    laedt.value = false
   }
 }
 
@@ -45,16 +33,15 @@ async function erstellen() {
     fehler.value = 'Bitte einen Namen eingeben.'
     return
   }
-  if (abteilungen.value.some((abteilung) => abteilung.name.toLowerCase() === name.toLowerCase())) {
+  if (store.abteilungen.some((abteilung) => abteilung.name.toLowerCase() === name.toLowerCase())) {
     fehler.value = `Die Abteilung „${name}“ gibt es bereits.`
     return
   }
 
   try {
-    await erstelleAbteilung(name)
+    await store.createAbteilung(name)
     neuerName.value = ''
     meldung.value = `Abteilung „${name}“ hinzugefügt.`
-    await laden()
   } catch (error) {
     fehler.value = error instanceof Error ? error.message : 'Abteilung konnte nicht erstellt werden.'
   }
@@ -78,17 +65,16 @@ async function aktualisieren() {
   meldung.value = ''
   fehler.value = ''
   try {
-    await aktualisiereAbteilung(bearbeiteId.value, bearbeiteName.value)
+    await store.updateAbteilung(bearbeiteId.value, bearbeiteName.value)
     bearbeitungAbbrechen()
     meldung.value = 'Abteilung wurde aktualisiert.'
-    await laden()
   } catch (error) {
     fehler.value = error instanceof Error ? error.message : 'Abteilung konnte nicht aktualisiert werden.'
   }
 }
 
 async function loeschen(id: number) {
-  const abteilung = abteilungen.value.find((eintrag) => eintrag.id === id)
+  const abteilung = store.abteilungen.find((eintrag) => eintrag.id === id)
   if (!abteilung) return
   if (abteilung.klassen > 0) {
     fehler.value = `„${abteilung.name}“ kann nicht gelöscht werden: ${abteilung.klassen} Klasse(n) gehören zu dieser Abteilung.`
@@ -99,10 +85,9 @@ async function loeschen(id: number) {
   meldung.value = ''
   fehler.value = ''
   try {
-    await loescheAbteilung(id)
+    await store.deleteAbteilung(id)
     if (bearbeiteId.value === id) bearbeitungAbbrechen()
     meldung.value = `Abteilung „${abteilung.name}“ gelöscht.`
-    await laden()
   } catch (error) {
     fehler.value = error instanceof Error ? error.message : 'Abteilung konnte nicht gelöscht werden.'
   }
@@ -122,7 +107,7 @@ function zurueck() {
     <AppHeader titel="Abteilungen" @logout="logout" />
 
     <main>
-      <button type="button" class="zurueck" @click="zurueck">Zurück zur Übersicht</button>
+      <button type="button" class="zurueck" @click="zurueck" :disabled="store.loading">Zurück zur Übersicht</button>
 
       <p v-if="meldung" class="meldung" role="status">{{ meldung }}</p>
       <p v-if="fehler" class="meldung fehler" role="alert">{{ fehler }}</p>
@@ -134,10 +119,12 @@ function zurueck() {
             <div class="feld">
               <label for="abteilungsname">Name</label>
               <input id="abteilungsname" v-model="neuerName" type="text" maxlength="100" placeholder="z. B. NWT"
-                autocomplete="off" />
+                autocomplete="off" :disabled="store.loading" />
             </div>
             <div class="feld fest">
-              <button class="primaer" type="submit">+ Hinzufügen</button>
+              <button class="primaer" type="submit" :disabled="store.loading">
+                {{ store.operation === 'create' ? 'Wird hinzugefügt …' : '+ Hinzufügen' }}
+              </button>
             </div>
           </div>
         </form>
@@ -146,7 +133,7 @@ function zurueck() {
       <section class="karte">
         <h3>
           Bestehende Abteilungen
-          <span v-if="!laedt">({{ abteilungen.length }})</span>
+          <span v-if="!store.loading">({{ store.abteilungen.length }})</span>
         </h3>
         <div class="tabelle">
           <table>
@@ -158,15 +145,25 @@ function zurueck() {
               </tr>
             </thead>
             <tbody>
-              <tr v-if="laedt">
-                <td class="leer" colspan="3">Abteilungen werden geladen …</td>
+              <tr v-if="store.loading">
+                <td class="leer" colspan="3">
+                  {{ store.operation === 'fetch'
+                    ? 'Abteilungen werden geladen …'
+                    : store.operation === 'create'
+                      ? 'Abteilung wird hinzugefügt …'
+                      : store.operation === 'update'
+                        ? 'Abteilung wird gespeichert …'
+                        : 'Abteilung wird gelöscht …' }}
+                </td>
               </tr>
-              <tr v-for="abteilung in abteilungen" v-else :key="abteilung.id">
+              <tr v-for="abteilung in store.abteilungen" v-else :key="abteilung.id">
                 <td>
                   <div v-if="bearbeiteId === abteilung.id" class="bearbeiten">
                     <input v-model="bearbeiteName" type="text" maxlength="100" />
-                    <button type="button" class="speichern" @click="aktualisieren">Speichern</button>
-                    <button type="button" @click="bearbeitungAbbrechen">Abbrechen</button>
+                    <button type="button" class="speichern" :disabled="store.loading" @click="aktualisieren">
+                      {{ store.loading ? 'Wird gespeichert …' : 'Speichern' }}
+                    </button>
+                    <button type="button" :disabled="store.loading" @click="bearbeitungAbbrechen">Abbrechen</button>
                   </div>
                   <button v-else type="button" class="name" :title="`${abteilung.name} bearbeiten`"
                     @click="bearbeitungStarten(abteilung)">
@@ -175,12 +172,13 @@ function zurueck() {
                 </td>
                 <td>{{ abteilung.klassen ?? 0 }}</td>
                 <td class="loeschen">
-                  <button type="button" :aria-label="`${abteilung.name} löschen`" @click="loeschen(abteilung.id)">
+                  <button type="button" :aria-label="`${abteilung.name} löschen`" :disabled="store.loading"
+                    @click="loeschen(abteilung.id)">
                     ✕
                   </button>
                 </td>
               </tr>
-              <tr v-if="!laedt && abteilungen.length === 0">
+              <tr v-if="!store.loading && store.abteilungen.length === 0">
                 <td class="leer" colspan="3">Noch keine Abteilungen angelegt</td>
               </tr>
             </tbody>
@@ -542,6 +540,44 @@ function zurueck() {
 @media (prefers-reduced-motion: reduce) {
   .abteilungen-seite * {
     transition: none !important;
+  }
+}
+
+.abteilungen-seite button:disabled,
+.abteilungen-seite input:disabled,
+.abteilungen-seite button:disabled:hover,
+.abteilungen-seite input:disabled:hover {
+  background-color: #efefef;
+  background-image: repeating-linear-gradient(135deg,
+      rgba(255, 255, 255, 0.2) 0 12px,
+      transparent 12px 24px);
+  background-size: 34px 34px;
+  border-color: #afafaf;
+  color: #afafaf;
+  cursor: not-allowed;
+  animation: slide-bg 10s linear infinite;
+}
+
+.abteilungen-seite .bearbeiten .speichern:disabled,
+.abteilungen-seite .bearbeiten .speichern:disabled:hover {
+  background-color: #efefef;
+  background-image: repeating-linear-gradient(135deg,
+      rgba(255, 255, 255, 0.2) 0 12px,
+      transparent 12px 24px);
+  background-size: 34px 34px;
+  border-color: #afafaf;
+  color: #afafaf;
+  cursor: not-allowed;
+  animation: slide-bg 10s linear infinite;
+}
+
+@keyframes slide-bg {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: 300px 300px;
   }
 }
 </style>

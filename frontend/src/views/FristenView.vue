@@ -1,37 +1,19 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { FRIST_ROLLEN, type Frist, type FristRolle } from '@/types/frist'
-import { ladeFristen, speichereFristen } from '@/services/fristenService'
+import { FRIST_ROLLEN } from '@/types/frist'
 import { ladeSchuljahr } from '@/services/schuljahrService'
 import AppHeader from '@/components/AppHeader.vue'
+import { useFristenStore } from '@/stores/fristenStore'
 
 const router = useRouter()
+const store = useFristenStore()
 
 const schuljahr = ref("");
-
-/** Werte in den Eingabefeldern */
-const eingaben = reactive<Record<FristRolle, string>>({
-  admin: '',
-  lehrer: '',
-  fachverantwortliche: '',
-  av_direktion: '',
-})
-
-/** Zuletzt gespeicherte Werte (werden angezeigt) */
-const gespeichert = reactive<Record<FristRolle, string | null>>({
-  admin: null,
-  lehrer: null,
-  fachverantwortliche: null,
-  av_direktion: null,
-})
-
-const laedt = ref(true)
-const speichert = ref(false)
 const meldung = ref<{ typ: 'erfolg' | 'fehler'; text: string } | null>(null)
 
 const hatAenderungen = computed(() =>
-  FRIST_ROLLEN.some(({ rolle }) => (eingaben[rolle] || null) !== gespeichert[rolle]),
+  FRIST_ROLLEN.some(({ rolle }) => (store.eingaben[rolle] || null) !== store.gespeichert[rolle]),
 )
 
 function formatiere(iso: string | null): string {
@@ -40,42 +22,22 @@ function formatiere(iso: string | null): string {
   return `${t}.${m}.${j}`
 }
 
-function uebernehme(fristen: Frist[]) {
-  for (const { rolle } of FRIST_ROLLEN) {
-    const datum = fristen.find((f) => f.rolle === rolle)?.datum ?? null
-    gespeichert[rolle] = datum
-    eingaben[rolle] = datum ?? ''
-  }
-}
-
 onMounted(async () => {
   try {
-    uebernehme(await ladeFristen())
+    await store.fetchFristen()
     schuljahr.value = (await ladeSchuljahr()).bezeichnung;
   } catch {
     meldung.value = { typ: 'fehler', text: 'Die Fristen konnten nicht geladen werden.' }
-  } finally {
-    laedt.value = false
   }
 })
 
 async function speichern() {
   meldung.value = null
-  speichert.value = true
   try {
-    const gespeicherte = await speichereFristen(
-      FRIST_ROLLEN.map(({ rolle }) => ({
-        rolle,
-        datum: eingaben[rolle] || null,
-      })),
-    )
-    uebernehme(gespeicherte)
-
+    await store.saveFristen()
     meldung.value = { typ: 'erfolg', text: 'Die Fristen wurden gespeichert.' }
   } catch {
     meldung.value = { typ: 'fehler', text: 'Speichern fehlgeschlagen. Bitte erneut versuchen.' }
-  } finally {
-    speichert.value = false
   }
 }
 
@@ -94,22 +56,27 @@ function logout() {
     <AppHeader titel="Fristen" @logout="logout" />
 
     <main>
-      <button type="button" class="zurueck" @click="zurueck">Back</button>
+      <button type="button" class="zurueck" @click="zurueck" :disabled="store.loading">Zurück zur Übersicht</button>
 
       <form class="karte" @submit.prevent="speichern">
         <h3>Fristen eintragen</h3>
 
-        <p v-if="laedt" class="hinweis">Fristen werden geladen …</p>
+        <p v-if="store.loading && store.operation === 'fetch'" class="hinweis">
+          Fristen werden geladen …
+        </p>
+        <p v-else-if="store.loading && store.operation === 'save'" class="hinweis">
+          Fristen werden gespeichert …
+        </p>
 
         <template v-else>
           <div v-for="({ rolle, label }, i) in FRIST_ROLLEN" :key="rolle" class="frist">
             <div class="frist-text">
               <label :for="`frist-${rolle}`">{{ i + 1 }}. {{ label }}</label>
               <span class="frist-gespeichert">
-                Gespeichert: <strong>{{ formatiere(gespeichert[rolle]) }}</strong>
+                Gespeichert: <strong>{{ formatiere(store.gespeichert[rolle]) }}</strong>
               </span>
             </div>
-            <input :id="`frist-${rolle}`" v-model="eingaben[rolle]" type="date" :disabled="speichert" />
+            <input :id="`frist-${rolle}`" v-model="store.eingaben[rolle]" type="date" :disabled="store.loading" />
           </div>
         </template>
       </form>
@@ -118,8 +85,8 @@ function logout() {
         <p v-if="meldung" class="meldung" :class="meldung.typ" :role="meldung.typ === 'fehler' ? 'alert' : 'status'">
           {{ meldung.text }}
         </p>
-        <button id="speichern" type="button" :disabled="laedt || speichert || !hatAenderungen" @click="speichern">
-          {{ speichert ? 'Speichert …' : 'Speichern' }}
+        <button id="speichern" type="button" :disabled="store.loading" @click="speichern">
+          {{ store.operation === 'save' ? 'Speichert …' : 'Speichern' }}
         </button>
       </div>
     </main>
@@ -197,8 +164,31 @@ button:active:not(:disabled) {
 }
 
 button:disabled {
-  opacity: 0.55;
+  background-color: #efefef;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.2) 0 12px,
+    transparent 12px 24px
+  );
+  background-size: 34px 34px;
+  border-color: #afafaf;
+  color: #afafaf;
   cursor: not-allowed;
+  animation: slide-bg 1.5s linear infinite;
+}
+
+input[type='date']:disabled {
+  background-color: #efefef;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.2) 0 12px,
+    transparent 12px 24px
+  );
+  background-size: 34px 34px;
+  border-color: #afafaf;
+  color: #afafaf;
+  cursor: not-allowed;
+  animation: slide-bg 1.5s linear infinite;
 }
 
 button:focus-visible,
@@ -376,6 +366,20 @@ input[type='date']:focus {
   border-color: #d3a32e;
 }
 
+#speichern:disabled {
+  background-color: #efefef;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.2) 0 12px,
+    transparent 12px 24px
+  );
+  background-size: 34px 34px;
+  border-color: #afafaf;
+  color: #afafaf;
+  cursor: not-allowed;
+  animation: slide-bg 1.5s linear infinite;
+}
+
 /* TABLET */
 @media (max-width: 800px) {
   header {
@@ -440,6 +444,17 @@ input[type='date']:focus {
 @media (prefers-reduced-motion: reduce) {
   .fristen-seite * {
     transition: none !important;
+    animation: none !important;
+  }
+}
+
+@keyframes slide-bg {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: 34px 34px;
   }
 }
 </style>
