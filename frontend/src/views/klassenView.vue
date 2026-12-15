@@ -113,7 +113,7 @@ function zurueck() {
                 v-model="form.bezeichnung"
                 type="text"
                 maxlength="20"
-                placeholder="z. B. 3AHIF"
+                placeholder="z. B. 5BI"
                 autocomplete="off"
                 :disabled="store.loading"
               />

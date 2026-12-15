@@ -12,8 +12,8 @@ export interface NeueKlasse {
   schuelerAnzahl: number
   abteilung: number
 }
-
-const URL = '/api/http://localhost/api/klassen'
+const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost').replace(/\/$/, '')
+const URL = `${API_URL}/api/klassen`
 
 async function fehlerAusAntwort(res: Response): Promise<Error> {
   try {
