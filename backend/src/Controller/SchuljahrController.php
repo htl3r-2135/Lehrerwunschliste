@@ -27,7 +27,7 @@ final class SchuljahrController extends AbstractController
      *
      * @return JsonResponse 200 with the active school year, or 404 if none is active
      */
-    #[Route('/active', methods: ['GET'])]
+    #[Route('/', methods: ['GET'])]
     public function getActiveSJ(): JsonResponse
     {
         $schuljahr = $this->schuljahrRepository->findActive();
@@ -47,7 +47,7 @@ final class SchuljahrController extends AbstractController
      *
      * @return JsonResponse 200 with the active school year, or 404 if none is active
      */
-    #[Route('/', methods: ['GET'])]
+    #[Route('/all', methods: ['GET'])]
     public function getAllSJ(): JsonResponse
     {
         $schuljahre = $this->schuljahrRepository->findAll();
