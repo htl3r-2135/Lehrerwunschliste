@@ -3,7 +3,7 @@ import TeacherCreateView from '../views/TeacherCreateView.vue'
 import AbteilungView from '../views/AbteilungView.vue'
 import FachErstellenView from '../views/FachErstellenView.vue'
 import FristenView from '../views/FristenView.vue'
-import AdminView from '@/views/AdminView.vue'
+import AdminView from '../views/AdminView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
