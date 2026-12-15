@@ -22,7 +22,7 @@ onMounted(async () => {
 <template>
   <header>
     <h2>{{ titel }} | {{ schuljahr }}</h2>
-    <button @click="$emit('logout')">Logout</button>
+    <button @click="$emit('logout')" :disabled="true">Logout</button>
   </header>
 </template>
 
@@ -52,7 +52,27 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  background-color: #efefef;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.2) 0 12px,
+    transparent 12px 24px
+    repeat
+  );
+  background-size: 34px 34px;
+  border-color: #afafaf;
+  color: #afafaf;
+  cursor: not-allowed;
+  animation: slide-bg 10s linear infinite;
+}
+
 button:hover {
   border-color: #e2b444;
+}
+
+@keyframes slide-bg {
+  from { background-position: 0 0; }
+  to { background-position: 30px 30px; }
 }
 </style>
