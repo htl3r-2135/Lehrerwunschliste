@@ -10,7 +10,12 @@ defineProps({
 defineEmits(['logout'])
 
 onMounted(async () => {
-  schuljahr.value = (await ladeSchuljahr()).bezeichnung;
+  const schulJahrRes = await ladeSchuljahr();
+  if (schulJahrRes.length > 1) {
+    schuljahr.value = schulJahrRes[0].bezeichnung;
+  } else {
+    schuljahr.value = schulJahrRes.bezeichnung;
+  }
 })
 </script>
 

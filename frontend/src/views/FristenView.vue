@@ -25,7 +25,7 @@ function formatiere(iso: string | null): string {
 onMounted(async () => {
   try {
     await store.fetchFristen()
-    schuljahr.value = (await ladeSchuljahr()).bezeichnung;
+    schuljahr.value = (await ladeSchuljahr())[0].bezeichnung;
   } catch {
     meldung.value = { typ: 'fehler', text: 'Die Fristen konnten nicht geladen werden.' }
   }
