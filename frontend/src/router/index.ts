@@ -4,6 +4,7 @@ import AbteilungView from '../views/AbteilungView.vue'
 import FachErstellenView from '../views/FachErstellenView.vue'
 import FristenView from '../views/FristenView.vue'
 import AdminView from '@/views/AdminView.vue'
+import KlassenView from '@/views/KlassenView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -32,7 +33,12 @@ const router = createRouter({
       path: '/admin/fristen',
       name: 'fristen',
       component: FristenView,
-    }
+    },
+    {
+      path: '/admin/klassen',
+      name: 'klasse',
+      component: KlassenView,
+    },
   ],
 })
 
