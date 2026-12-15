@@ -6,6 +6,16 @@ const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost').replace(/\/
 const SCHULJAHR_ENDPOINT = `${API_URL}/api/schuljahr/`
 
 export async function ladeSchuljahr() {
+    const res = await fetch(`${SCHULJAHR_ENDPOINT}active`, {
+        headers: {
+            "Accept": 'application/json'
+        }
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return (await res.json())
+}
+
+export async function ladeAlleSchuljahre(): Promise<{ bezeichnung: string, aktiv: boolean }[]> {
     const res = await fetch(SCHULJAHR_ENDPOINT, {
         headers: {
             "Accept": 'application/json'

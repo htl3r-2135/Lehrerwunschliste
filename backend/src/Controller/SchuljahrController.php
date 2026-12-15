@@ -16,7 +16,26 @@ final class SchuljahrController extends AbstractController
     public function __construct(
         private readonly SchuljahrRepository $schuljahrRepository,
         private readonly EntityManagerInterface $entityManager,
-    ) {
+    ) {}
+
+    /**
+     * GET /api/schuljahr/
+     *
+     * Returns the currently active school year.
+     *
+     * Success response: {"bezeichnung": "2026/2027", "aktiv": true}
+     *
+     * @return JsonResponse 200 with the active school year, or 404 if none is active
+     */
+    #[Route('/active', methods: ['GET'])]
+    public function getActiveSJ(): JsonResponse
+    {
+        $schuljahr = $this->schuljahrRepository->findActive();
+        if (!$schuljahr) {
+            return $this->json(['message' => 'Kein aktives Schuljahr gefunden'], 404);
+        }
+
+        return $this->json($this->serializeSchuljahr($schuljahr));
     }
 
     /**
@@ -29,14 +48,17 @@ final class SchuljahrController extends AbstractController
      * @return JsonResponse 200 with the active school year, or 404 if none is active
      */
     #[Route('/', methods: ['GET'])]
-    public function getActiveSJ(): JsonResponse
+    public function getAllSJ(): JsonResponse
     {
-        $schuljahr = $this->schuljahrRepository->findActive();
-        if (!$schuljahr) {
-            return $this->json(['message' => 'Kein aktives Schuljahr gefunden'], 404);
+        $schuljahre = $this->schuljahrRepository->findAll();
+        if (!$schuljahre) {
+            return $this->json(['message' => 'Keine Schuljahre gefunden'], 404);
         }
 
-        return $this->json($this->serializeSchuljahr($schuljahr));
+        return $this->json(array_map(
+            fn (Schuljahr $schuljahr) => $this->serializeSchuljahr($schuljahr),
+            $schuljahre
+       ));
     }
 
     /**
@@ -74,8 +96,8 @@ final class SchuljahrController extends AbstractController
     private function serializeSchuljahr(Schuljahr $frist): array
     {
         return [
-            'bezeichnung'=> $frist->getBezeichnung(),
-            'aktiv'=> $frist->isIstAktiv(),
+            'bezeichnung' => $frist->getBezeichnung(),
+            'aktiv' => $frist->isIstAktiv(),
         ];
     }
 }
