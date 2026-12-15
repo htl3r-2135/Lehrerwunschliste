@@ -109,7 +109,7 @@ final class TeacherController extends AbstractController
 
         $user->setLehrer($lehrer);
 
-        $fachIds = array_filter((array) ($daten['faecher'] ?? []), 'is_int');
+        $fachIds = array_filter((array) ($data['faecher'] ?? []), 'is_int');
         foreach ($em->getRepository(Fach::class)->findBy(['id' => $fachIds]) as $fach) {
             $fach->addVerantwortlicher($lehrer);
         }

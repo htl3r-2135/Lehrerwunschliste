@@ -22,6 +22,20 @@ class FachController extends AbstractController
     ) {
     }
 
+    #[Route('', methods: ['GET'])]
+    public function index(): JsonResponse
+    {
+        $faecher = $this->fachRepository->findBy([], ['name' => 'ASC']);
+
+        return $this->json(array_map(
+            fn (Fach $fach) => [
+                'id' => $fach->getId(),
+                'name' => $fach->getName(),
+            ],
+            $faecher
+        ));
+    }
+
     #[Route('/abteilungen', methods: ['GET'])]
     public function abteilungen(): JsonResponse
     {
