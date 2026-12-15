@@ -25,6 +25,15 @@ See [Vite Configuration Reference](https://vite.dev/config/).
 
 ## Project Setup
 
+Use Node.js 24.15.0 or a compatible release:
+
+```sh
+nvm install 24.15.0
+nvm use 24.15.0
+```
+
+Then install and run the project:
+
 ```sh
 npm install
 ```
