@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
 import { useAbteilungStore } from '@/stores/abteilungStore'
 import type { Abteilung } from '@/services/abteilungService'
+import AppFooter from '@/components/AppFooter.vue'
 
 const router = useRouter()
 const store = useAbteilungStore()
@@ -186,6 +187,8 @@ function zurueck() {
         </div>
       </section>
     </main>
+
+    <AppFooter @weiter="router.push('/admin/klasse')" />
   </div>
 </template>
 
